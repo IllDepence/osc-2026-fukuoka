@@ -1,0 +1,370 @@
+\documentclass[lualatex,aspectratio=169]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{luatexja}
+\usepackage[deluxe]{luatexja-preset}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, calc, decorations.pathreplacing}
+\usepackage{caption}
+\usepackage{fontawesome5}
+\captionsetup[figure]{labelformat=empty}
+\setmainjfont{Hiragino Kaku Gothic ProN}
+
+\usetheme[progressbar=none]{metropolis}
+
+\usepackage{xcolor}
+\definecolor{hf-orange}{HTML}{FFA700}
+\definecolor{hf-orange-dark}{HTML}{FF882B}
+\definecolor{hf-blue}{HTML}{4884DA}
+\definecolor{hf-blue-dark}{HTML}{4D6BD5}
+\definecolor{hf-orange-gradient-left}{HTML}{FF882B}
+\definecolor{hf-orange-gradient-right}{HTML}{FFE721}
+\definecolor{hf-blue-gradient-left}{HTML}{48D2E6}
+\definecolor{hf-blue-gradient-right}{HTML}{4D6BD5}
+\definecolor{white}{HTML}{FFFFFF}
+
+\setbeamertemplate{footline}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    % left half of the bar
+    \shade[left color=hf-orange-gradient-left, right color=hf-orange-gradient-right]
+      (current page.south west) rectangle ([yshift=0.5mm]current page.south);
+
+    % right half of the bar
+    \shade[left color=hf-blue-gradient-left, right color=hf-blue-gradient-right]
+      (current page.south) rectangle ([yshift=0.5mm]current page.south east);
+
+    % slide number
+    \node[
+      anchor=east,
+      xshift=-5mm,
+      yshift=5mm,
+      font=\sffamily\color{mDarkTeal}
+    ]
+    at (current page.south east)
+    {\insertframenumber};
+  \end{tikzpicture}%
+}
+
+\setbeamertemplate{title separator}{
+  \begin{tikzpicture}
+    % Left half of the bar
+    \shade[left color=hf-orange-gradient-left, right color=hf-orange-gradient-right]
+      (0,0) rectangle (0.5\textwidth, 0.25mm);
+    % Right half of the bar
+    \shade[left color=hf-blue-gradient-left, right color=hf-blue-gradient-right]
+      (0.5\textwidth,0) rectangle (\textwidth, 0.25mm);
+  \end{tikzpicture}
+  \vskip1em % Adds a little vertical space after the separator
+}
+
+\setbeamercolor{frametitle}{fg=mDarkTeal, bg=black!2}
+\setbeamertemplate{frametitle}{
+  \nointerlineskip%
+  \begin{tikzpicture}
+    % use the full paper width and a height of 5ex
+    \useasboundingbox (0,0) rectangle (\paperwidth, 5ex);
+
+    % background for the entire header
+    \fill[black!2] (0,0) rectangle (\paperwidth, 5ex);
+
+    % thin gradient bar on the left (top to bottom)
+    \shade[top color=hf-orange-gradient-left, bottom color=hf-orange-gradient-right] (0,0) rectangle (1.5mm, 5ex);
+
+    % frame title text (mDarkTeal on black!2)
+    \node[
+      anchor=west,      % align text to the left
+      inner xsep=1em,     % add padding between bar and text
+      text=mDarkTeal
+    ] at (2mm, 2.5ex) { % position the node
+      \usebeamerfont{frametitle}\insertframetitle
+    };
+  \end{tikzpicture}%
+}
+
+\setbeamerfont{title}{size=\LARGE}
+\setbeamerfont{subtitle}{size=\footnotesize}
+\setbeamercolor{subtitle}{fg=black!55}
+
+% --- helpers --------------------------------------------------------------
+
+% show TikZ elements only on certain overlays: [visible on=<2->]
+\tikzset{
+  invisible/.style={opacity=0, text opacity=0},
+  visible on/.style={alt={#1{}{invisible}}},
+  alt/.code args={<#1>#2#3}{\alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}},
+}
+
+% text of the example place note from the place-note / place-note-export READMEs
+\newcommand{\farmstandtext}{%
+  {\color{black!45}-{}-{}-}\\
+  {\color{hf-blue-dark}tags:}\\
+  \ \ - place\\
+  \ \ - want-to-go\\
+  \ \ - food\\
+  {\color{hf-blue-dark}coordinates:}\\
+  \ \ - "34.6986671"\\
+  \ \ - "135.1913149"\\
+  {\color{black!45}-{}-{}-}\\[.4em]
+  Kobe vegetables, lunch, takeout}
+
+% icon of a Markdown file: blue lines = YAML header, grey line = text
+% #1: position of the lower left corner
+\newcommand{\mdfileicon}[1]{%
+  \begin{scope}[shift={#1}]
+    \draw[black!45, fill=black!5, line width=.6pt]
+      (0,0) -- (0,1.7) -- (0.95,1.7) -- (1.3,1.35) -- (1.3,0) -- cycle;
+    \draw[black!45, line width=.6pt] (0.95,1.7) -- (0.95,1.35) -- (1.3,1.35);
+    \node[font=\ttfamily\tiny, text=black!60] at (0.4,1.45) {.md};
+    \foreach \y in {1.1,0.9,0.7} {\draw[hf-blue-dark!60, line width=1pt] (0.2,\y) -- (0.9,\y);}
+    \draw[black!25, line width=1pt] (0.2,0.4) -- (1.05,0.4);
+  \end{scope}}
+
+% what a step does (#1, large) and with which tool (#2, small)
+\newcommand{\stepwhat}[2]{%
+  \vskip.6em
+  {\large #1\par}
+  \vskip.2em
+  {\small\color{black!60}#2\par}}
+
+% one row per GitHub repository: name left, stars and language right; years outside the box
+% #1: repository name, #2: stars, #3: main language, #4: its colour on GitHub (HTML),
+% #5: years (e.g. 2019〜 or 2017〜2018)
+\newcommand{\reporow}[5]{%
+  \tikz[baseline=(r.base)]{\node[draw=black!20, rounded corners=2pt, fill=white,
+      text width=9cm, inner xsep=5pt, inner ysep=3.5pt, font=\scriptsize] (r)
+    {{\color{mDarkTeal}#1}\hfill
+     {\color{black!60}\makebox[1cm][l]{★~#2}\makebox[1.75cm][l]{{\color[HTML]{#4}●}~#3}}};
+   \node[anchor=west, font=\scriptsize, text=black!60] at ([xshift=.2cm]r.east) {#5};}}
+
+% tongue-in-cheek masked word: #1〇#2, without the automatic space luatexja
+% puts between Latin and Japanese characters
+\newcommand{\fuseji}[2]{{\ltjsetparameter{autoxspacing=false}#1〇#2}}
+
+% named point at the current text position, for drawing on top of text
+\newcommand{\markhere}[1]{\tikz[remember picture, overlay] \coordinate (#1) at (0,0);}
+
+% small note at the bottom of a slide (put \vfill before it)
+\newcommand{\slidenote}[1]{{\fontsize{5.5pt}{7pt}\selectfont\color{black!55}#1\par}\vskip.8em}
+
+% --- content --------------------------------------------------------------
+
+\title{看守がくれたAI鍵}
+\subtitle{Googleマップの保存リストを脱走させ、自作アプリとOSMで暮らす話}
+\author{tarek（タレク）}
+\date{OSC 2026 Fukuoka}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+\begin{frame}[t]{自己紹介}
+    \vskip1em
+    \begin{itemize}
+        \item tarek（タレク）、エンジニア
+        \item Linux：2010年〜（現在はDebian）
+        \item OSS開発\hspace{1em}{\color{black!55}\faGithub~IllDepence}\\[.4em]
+            % most recently started first
+            \hspace*{1.5em}\reporow{obsidian-frontmatter-to-html-attributes}{5}{TypeScript}{3178C6}{2025〜}\\[3pt]
+            \hspace*{1.5em}\reporow{anki\_add\_pitch\_plugin}{42}{Python}{3572A5}{2019〜}\\[3pt]
+            \hspace*{1.5em}\reporow{unarXive}{301}{Python}{3572A5}{2019〜2023}\\[3pt]
+            \hspace*{1.5em}\reporow{JSONkeeper}{8}{Python}{3572A5}{2017〜2018}\\[4pt]
+            \hspace*{1.5em}\hspace{5pt}{\color{black!50}…}
+    \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{今日伝えたいこと}
+    % both lines together centred on the slide
+    \begin{tikzpicture}[remember picture, overlay]
+      \node[anchor=south] at ([yshift=.15cm]current page.center) {\LARGE 欲しいツールを作ろう！};
+      \node[anchor=north] at ([yshift=-.25cm]current page.center) {\large 今ほど簡単な時代はない};
+    \end{tikzpicture}
+\end{frame}
+
+\begin{frame}[t]{動機}
+    \vskip.6em
+    {\large 世の中のサービスやツールによくある問題\par}
+    \vskip.4em
+    \begin{itemize}
+        \onslide<2->{\item \markhere{cagetop}ベンダーロックイン、Enshittification}
+        \onslide<3->{\item 無料のサービスでは自分が商品\\（データで支払っている）\markhere{cagebot}}
+        \onslide<5->{\item 既製のソフトが自分のニーズにぴったり合うことは少ない}
+    \end{itemize}
+    % the first two points are the prison of the title
+    \begin{tikzpicture}[remember picture, overlay]
+      \coordinate (bx) at ([xshift=8.6cm]current page.west);
+      \coordinate (btop) at ([yshift=2.3ex]bx |- cagetop);
+      \coordinate (bbot) at ([yshift=-.9ex]bx |- cagebot);
+      \draw[visible on=<4->, decorate, decoration={brace, amplitude=6pt},
+            line width=0.8pt, mDarkTeal] (btop) -- (bbot);
+      \node[visible on=<4->, anchor=west, font=\Large, text=mDarkTeal]
+        at ([xshift=5mm]$(btop)!.5!(bbot)$) {＝ 監獄};
+    \end{tikzpicture}
+    \vfill
+    \onslide<2->{\slidenote{Enshittification：利益優先で、サービスがユーザーにとってだんだん悪くなること}}
+\end{frame}
+
+\begin{frame}[t]{最近の自分}
+    \vskip.5em
+    \begin{itemize}
+        \item 自分用のツールは前から作っていた
+        \onslide<2->{\item 変わったのはスピードと規模}
+        \onslide<3->{\item 看守の一人、\fuseji{Anthr}{pic}の\fuseji{Cl}{ude}がコードを全部書く}
+        \onslide<4->{\item ただし、サブスクを解約しても使い続けられるように
+        \begin{itemize}
+            \item 動作もメンテナンスも大手のLLMサービスに依存しない
+            \item サービスの中でしか動かないもの（ClaudeのArtifactなど）は避ける
+        \end{itemize}}
+    \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{最近作ったもの}
+    \vskip.5em
+    \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+        \begin{center}
+        さよならGboard\\[.2em]
+        {\scriptsize 言語の頻繁な切り替えに最適化した自作キーボード}\\[.6em]
+        \includegraphics[height=3.7cm]{./img/gejkboard_layouts.png}
+        \end{center}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+        \begin{center}
+        \onslide<2->{%
+        さよならGoogleマップの保存リスト\\[.2em]
+        {\scriptsize 保存した場所はMarkdownに、地図はOSMアプリで}\\[.6em]
+        \includegraphics[height=3.7cm]{./img/comaps_tokyo.jpg}}
+        \end{center}
+    \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}[t]{さよならGoogleマップの保存リスト}
+    \vskip1em
+    \begin{center}
+    \begin{tikzpicture}[
+        box/.style={draw=mDarkTeal, rounded corners=2pt, align=center, inner sep=6pt,
+                    minimum height=1.3cm, minimum width=2.8cm, font=\small},
+        arr/.style={-{Stealth[length=2mm]}, line width=0.8pt, mDarkTeal},
+        lbl/.style={font=\scriptsize, text=mDarkTeal},
+      ]
+      \node[box] (g) at (0,0) {Googleマップ\\の保存リスト};
+      \node[box, fill=black!5, visible on=<2->] (md) at (5.2,0) {Markdown\\ファイル};
+      \node[box, visible on=<3->] (osm) at (10.4,0) {OSMアプリ\\{\scriptsize CoMaps・OsmAnd}};
+      \draw[arr, visible on=<2->] (g) -- node[lbl, above] {エクスポート} node[lbl, below] {（1回だけ）} (md);
+      \node[lbl, below=3pt of md, visible on=<2->] {データの本体};
+      \draw[arr, visible on=<3->] ([yshift=3mm]md.east) -- node[lbl, above] {① ピンを作る} ([yshift=3mm]osm.west);
+      \draw[arr, visible on=<4->] ([yshift=-3mm]osm.west) -- node[lbl, below] {② ファイルを作る} ([yshift=-3mm]md.east);
+      \draw[red!70!black, line width=1.5pt, visible on=<5->]
+        (g.north west) -- (g.south east) (g.north east) -- (g.south west);
+      \node[lbl, below=3pt of g, text=red!70!black, visible on=<5->] {削除};
+      % example of a place note below the Markdown box (overlay: doesn't
+      % change the slide's layout)
+      \begin{scope}[visible on=<2->, overlay]
+        \node[anchor=north west, fill=black!5, draw=black!20, inner xsep=6pt, inner ysep=5pt,
+              font=\ttfamily\scriptsize, align=left] (file) at ([yshift=-1.15cm]md.south west) {\farmstandtext};
+        \node[anchor=south west, fill=black!80, text=white, inner sep=3pt,
+              font=\ttfamily\tiny, rounded corners=1pt] (tab) at (file.north west) {FARMSTAND.md};
+        \node[anchor=south east, font=\scriptsize, text=black!60, inner sep=0pt]
+          at ([xshift=-4pt]tab.south west) {例};
+      \end{scope}
+    \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+
+\begin{frame}[t]{① Markdown → OSMアプリ}
+    \stepwhat{Markdownファイルから地図のピンを作る}
+      {Pythonスクリプト：GPXファイルを生成して、CoMaps・OsmAndにインポート}
+    \vskip.8em
+    \begin{center}
+    \begin{tikzpicture}[
+        arr/.style={-{Stealth[length=2mm]}, line width=0.8pt, mDarkTeal},
+        lbl/.style={font=\scriptsize, text=mDarkTeal},
+      ]
+      \mdfileicon{(0.3,0.3)}
+      \mdfileicon{(0.15,0.15)}
+      \mdfileicon{(0,0)}
+      \node[lbl, text=black!60, anchor=north] at (0.8,-0.15) {1,000件以上};
+      \draw[arr, visible on=<2->] (2.0,1.0) -- node[lbl, above] {GPX} (4.6,1.0);
+      \node[anchor=west, inner sep=0pt, visible on=<2->] (pins) at (4.9,1.0)
+        {\includegraphics[height=4.1cm]{./img/comaps_tokyo.jpg}};
+      \node[lbl, text=black!60, anchor=north, visible on=<2->] at (pins.south) {CoMaps};
+    \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+\begin{frame}[t]{② OSMアプリ → Markdown}
+    \stepwhat{地図の場所からMarkdownファイルを作る}
+      {Androidアプリ：地図アプリから\texttt{geo:}リンクを共有で受け取る}
+    \vskip.3em
+    \begin{center}
+    \begin{tikzpicture}[
+        arr/.style={-{Stealth[length=2mm]}, line width=0.8pt, mDarkTeal},
+      ]
+      % four screenshots left to right, one per click (screenshot i on overlay i+1),
+      % each with the arrow from the one before
+      \foreach \i/\t [evaluate=\i as \ov using int(\i+1)] in
+          {1/CoMaps\\で共有, 2/アプリ\\を選ぶ, 3/名前・タグ\\を入力, 4/Markdown\\ファイル} {
+        \begin{scope}[visible on=<\ov->]
+          \node[anchor=south west, inner sep=0pt, draw=black!20] (s\i) at ({(\i-1)*3.0}, 0)
+            {\includegraphics[height=4.2cm]{./img/place_note_step\i.jpg}};
+          \node[font=\scriptsize, text=black!70, anchor=north, align=center] at ([yshift=-.08cm]s\i.south) {\t};
+        \end{scope}
+      }
+      \foreach \i/\j [evaluate=\j as \ov using int(\j+1)] in {1/2, 2/3, 3/4} {
+        \draw[arr, visible on=<\ov->] ([xshift=1.5mm]s\i.east) -- ([xshift=-1.5mm]s\j.west);
+      }
+    \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+\begin{frame}[t]{まとめ}
+    \begin{center}
+    {\Large 欲しいツールを作ろう！}
+    \end{center}
+    \vskip.3em
+    \begin{itemize}
+        \onslide<2->{\item 今ほど簡単な時代はない
+        \begin{itemize}
+            \item 自分でも作れたけど、きっと後回しになっていた
+            \item[$\rightarrow$] 保存した場所は今もGoogleの監獄の中だったはず
+        \end{itemize}}
+        \onslide<3->{\item 看守がくれた鍵でもいい
+        \begin{itemize}
+            \item ただし、サブスクを解約しても使えるように
+        \end{itemize}}
+    \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{ご清聴ありがとうございました}
+    tarek（タレク）
+    \begin{columns}
+    \begin{column}{0.3\textwidth}
+        \begin{center}
+        \begin{figure}
+        \includegraphics[width=0.7\textwidth]{./img/qr_blog.png}
+        \end{figure}
+        \footnotesize ブログ記事
+        \end{center}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+        \begin{center}
+        \begin{figure}
+        \includegraphics[width=0.7\textwidth]{./img/qr_gitlab.png}
+        \end{figure}
+        \footnotesize GitLab
+        \end{center}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+        \begin{center}
+        \begin{figure}
+        \includegraphics[width=0.7\textwidth]{./img/qr_slides.png}
+        \end{figure}
+        \footnotesize スライド
+        \end{center}
+    \end{column}
+    \end{columns}
+\end{frame}
+
+\end{document}
